@@ -1,0 +1,75 @@
+services:
+  # n8n - Workflow Automation Platform
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      # Configuration de base
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=${N8N_BASIC_AUTH_USER}
+      - N8N_BASIC_AUTH_PASSWORD=${N8N_BASIC_AUTH_PASSWORD}
+      
+      # Configuration de la base de données MySQL
+      - DB_TYPE=mysqldb
+      - DB_MYSQLDB_HOST=host.docker.internal
+      - DB_MYSQLDB_PORT=3307
+      - DB_MYSQLDB_DATABASE=${N8N_DATABASE_NAME}
+      - DB_MYSQLDB_USER=${MYSQL_USER}
+      - DB_MYSQLDB_PASSWORD=${MYSQL_PASSWORD}
+      
+      # Configuration générale
+      - N8N_HOST=${N8N_HOST:-localhost}
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=${N8N_WEBHOOK_URL:-http://localhost:5678}
+      
+      # Configuration des exécutions
+      - EXECUTIONS_PROCESS=main
+      - EXECUTIONS_MODE=regular
+      - EXECUTIONS_TIMEOUT=3600
+      - EXECUTIONS_TIMEOUT_MAX=7200
+      
+      # Configuration des logs
+      - N8N_LOG_LEVEL=info
+      - N8N_LOG_OUTPUT=console
+      
+      # Configuration du timezone
+      - GENERIC_TIMEZONE=America/Montreal
+      
+      # Configuration de sécurité
+      - N8N_SECURE_COOKIE=false
+      - N8N_METRICS=false
+      
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - /var/run/docker.sock:/var/run/docker.sock:ro  # Pour les intégrations Docker
+    networks:
+      - dev-network
+    
+  # Extension optionnelle : n8n avec support PostgreSQL si préféré
+  # Décommentez si vous voulez utiliser PostgreSQL au lieu de MySQL
+  # postgres:
+  #   image: postgres:15
+  #   container_name: n8n-postgres
+  #   restart: unless-stopped
+  #   environment:
+  #     POSTGRES_DB: ${N8N_DATABASE_NAME}
+  #     POSTGRES_USER: ${POSTGRES_USER}
+  #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   networks:
+  #     - dev-network
+
+volumes:
+  n8n_data:
+    driver: local
+  # postgres_data:
+  #   driver: local
+
+networks:
+  dev-network:
+    external: true  # Utilise le réseau existant de l'autre docker-compose
